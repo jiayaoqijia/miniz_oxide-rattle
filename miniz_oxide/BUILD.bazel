@@ -1,0 +1,16 @@
+load("@rattle//bazel:rules.bzl", "rattle_library")
+
+rattle_library(
+    name = "miniz_oxide",
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rattle//library/std",
+        "//mz_bits",
+        "//mz_codes",
+        "//mz_history",
+        "//mz_huff",
+        "//mz_match",
+        "//mz_fields",
+        "//mz_tree",
+    ],
+)

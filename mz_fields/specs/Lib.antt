@@ -1,0 +1,35 @@
+-- Copyright 2026 The miniz_oxide-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+from native.List use get_or
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌||◌
+
+use Rattle.mz_codes.specs as c
+
+abbrev pub Field : Type 0
+Field = ℕ × ℕ × ℕ
+
+abbrev pub encode : List ℕ → Bool → ℕ → Option Field
+encode [] _ _ = None
+encode (s ∷ rest) dist n =
+    elim (cond dist (c.distance_code s) (c.length_code s)) [
+        | None ↦ None
+        | Some p ↦ cond (leb p.0 n) (Some (s, n - p.0, p.1)) (encode rest dist n)
+    ]
+
+abbrev pub lengths : List ℕ
+lengths = [ 285, 284, 283, 282, 281, 280, 279, 278, 277, 276, 275, 274, 273, 272,
+            271, 270, 269, 268, 267, 266, 265, 264, 263, 262, 261, 260, 259, 258, 257 ]
+abbrev pub distances : List ℕ
+distances = [ 29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15,
+              14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0 ]
+
+abbrev pub field : Bool → ℕ → Option Field
+field dist n = cond dist
+    (cond (leb 1 n && leb n 32768) (encode distances true n) None)
+    (cond (leb 3 n && leb n 258) (encode lengths false n) None)
+
+abbrev pub counts : ℕ → Option (ℕ × ℕ × ℕ)
+counts x = cond (ltb x 16384 && leb (x % 32) 29)
+    (Some (257 + x % 32, 1 + (x / 32) % 32, 4 + x / 1024)) None

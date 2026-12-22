@@ -1,0 +1,19 @@
+-- Copyright 2026 The miniz_oxide-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+from native.List use get_or
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌||◌
+
+-- For a distance d the next d bytes must match the last d output bytes.
+-- Further bytes of an overlapping match repeat this same period.
+abbrev pub run : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ
+run [] _ _ _ n = n
+run (x ∷ rest) hist used d n =
+    cond (ltb n 258 && eqb x (get_or hist ((used - d + n % d) % 32768) 0))
+        (run rest hist used d (n + 1)) n
+
+abbrev pub prefix : List ℕ → List ℕ → ℕ → ℕ → ℕ
+prefix xs hist used d =
+    cond (eqb (length hist) 32768 && ltb 0 d && leb d 32768 && leb d used)
+        (run xs hist used d 0) 0

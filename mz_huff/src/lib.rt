@@ -1,0 +1,55 @@
+// Copyright 2026 The miniz_oxide-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Each unassigned prefix has two children. Reject oversubscription.
+pub fn slots(free: u16, n: u16) -> Option<u16>
+    ensures exact { result ≡ specs.slots free n }
+    ensures count { (k : _) → result ≡ Some k → (n + k ≡ 2 * free) × (k ≤ 32768) }
+{
+    if free > 16384 || n > 2 * free { return None; }
+    Some(2 * free - n)
+}
+
+/// One canonical prefix step. A leaf gives its rank among symbols
+/// of this width. A continuation gives the residual prefix rank.
+pub fn symbol(rem: u16, bit: u8, n: u16) -> Option<(bool, u16)>
+    ensures exact { result ≡ specs.symbol rem bit n }
+    ensures rank { (i : _) → result ≡ Some (true, i) → (i < n) × (i ≡ 2 * rem + bit) }
+    ensures next { (i : _) → result ≡ Some (false, i) → n + i ≡ 2 * rem + bit }
+{
+    if rem >= 16384 || bit > 1 { return None; }
+    let v = rem * 2 + bit as u16;
+    if v < n { Some((true, v)) } else { Some((false, v - n)) }
+}
+
+fn expansion(lens: &[u8], k: u16, v: u16) -> Option<(u8, usize)>
+    ensures { result ≡ specs.expansion lens.now k v }
+{
+    if k < 16 && v == 0 { return Some((k as u8, 1)); }
+    if k == 16 && !lens.is_empty() && v < 4 {
+        return Some((lens[lens.len() - 1], 3 + v as usize));
+    }
+    if k == 17 && v < 8 { return Some((0, 3 + v as usize)); }
+    if k == 18 && v < 128 { return Some((0, 11 + v as usize)); }
+    None
+}
+
+/// One decoding action in the combined HLIT + HDIST length sequence.
+/// Literal widths carry a zero extra field. Repeats may cross alphabets.
+pub fn repeat_code(lens: &[u8], k: u16, v: u16, cap: usize) -> Option<(u8, usize)>
+    ensures exact { result ≡ specs.repeat_code lens.now k v cap }
+    ensures bound { (p : _) → result ≡ Some p → (length lens.now + p.1 ≤ cap) × (cap ≤ 318) }
+{
+    let p = expansion(lens, k, v)?;
+    if cap > 318 || lens.len() > cap || p.1 > cap - lens.len() { return None; }
+    Some(p)
+}
+
+pub fn index(i: usize) -> Option<usize>
+    ensures exact { result ≡ specs.index i }
+{
+    let order: &[usize] = &[16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+    if i < 19 { Some(order[i]) } else { None }
+}

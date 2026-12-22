@@ -1,0 +1,55 @@
+// Copyright 2026 The miniz_oxide-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+fn band(widths: &[u8], width: u8, init: Vec<u16>) -> Option<(Vec<u16>, u16)>
+    ensures exact { result ≡ specs.band widths.now width init }
+    ensures count { (r : _) → result ≡ Some r → r.1 ≤ length widths.now }
+{
+    if widths.len() > 288 { return None; }
+    let mut symbols = init;
+    let mut i = 0u16;
+    let mut n = 0u16;
+    for &w in widths {
+        if w > 15 { return None; }
+        if w == width {
+            symbols.push(i);
+            n += 1;
+        }
+        i += 1;
+    }
+    Some((symbols, n))
+}
+
+fn bands(sizes: &[u8], widths: &[u8], alphabet: u8) -> Option<(Vec<u16>, Vec<u16>, u8)>
+    ensures { result ≡ specs.bands sizes.now widths.now alphabet [ 0 ] [] 0 1 }
+{
+    let mut symbols = Vec::new();
+    let mut counts = Vec::new();
+    counts.push(0);
+    let mut free = 1u16;
+    let mut depth = 0u8;
+    for &width in sizes {
+        let (next, n) = band(widths, width, symbols)?;
+        symbols = next;
+        counts.push(n);
+        if n != 0 { depth = width; }
+        free = mz_huff::slots(free, n)?;
+    }
+    if free == 0 || (depth == 1 && alphabet != 0) || (depth == 0 && alphabet == 2) {
+        Some((counts, symbols, depth))
+    } else { None }
+}
+
+/// Canonical tree in stable (code width, symbol) order.
+/// 0 code-length alphabet, 1 literal/length, 2 distance.
+/// Require a complete tree, except for singleton one-bit data alphabets
+/// and the empty distance tree. Literal trees must include the end symbol.
+pub fn build(widths: &[u8], alphabet: u8) -> Option<(Vec<u16>, Vec<u16>, u8)>
+    ensures exact { result ≡ specs.build widths.now alphabet }
+{
+    if alphabet > 2 { return None; }
+    if alphabet == 1 && (widths.len() <= 256 || widths[256] == 0) { return None; }
+    bands(&[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], widths, alphabet)
+}

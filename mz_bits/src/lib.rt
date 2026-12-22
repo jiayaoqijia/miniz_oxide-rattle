@@ -1,0 +1,43 @@
+// Copyright 2026 The miniz_oxide-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Powers of two for up to 32 live bits.
+fn scale(n: u8) -> u64
+    requires { n ≤ 32 }
+    ensures exact { result ≡ specs.scale n }
+    ensures bounds { (1 ≤ result) × (result ≤ 4294967296) }
+{ 1u64 << n }
+
+/// Append a little-endian bit field. Width zero carries only zero.
+pub fn push(x: u64, n: u8, y: u16, w: u8) -> Option<u64>
+    ensures exact { result ≡ specs.push x n y w }
+{
+    if n > 16 || w > 16 { return None; }
+    let base = scale(n);
+    if x >= base || y as u64 >= scale(w) { return None; }
+    Some(x + y as u64 * base)
+}
+
+/// Return the low field and the retained suffix without speculative reads.
+pub fn pop(x: u64, n: u8, w: u8) -> Option<(u64, u64)>
+    ensures exact { result ≡ specs.pop x n w }
+{
+    if n > 32 || w > 16 || w > n || x >= scale(n) { return None; }
+    let unit = scale(w);
+    Some((x % unit, x / unit))
+}
+
+/// RFC 1950 section 2.2. Reject FDICT. Return the advertised history capacity.
+pub fn window(cmf: u8, flg: u8) -> Option<u64>
+    ensures exact { result ≡ specs.window cmf flg }
+{
+    if cmf % 16 != 8 || cmf >= 128 || flg % 64 >= 32 { return None; }
+    if (cmf as u32 * 256 + flg as u32) % 31 != 0 { return None; }
+    Some(scale(8 + cmf / 16))
+}
+
+pub fn stored(n: u16, inv: u16) -> bool
+    ensures { result ≡ specs.stored n inv }
+{ n as u32 + inv as u32 == 65535 }

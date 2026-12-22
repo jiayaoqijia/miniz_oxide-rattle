@@ -1,0 +1,16 @@
+-- Copyright 2026 The miniz_oxide-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+from Rattle.core.specs.Lemmas.Auto use auto, with_elements
+from native.List use get_elem?-eq-get_or
+from native.Nat use pow-le-pow_right
+from native.Bits use two-pow-pos
+from Rattle.mz_bits.crate.needs use scale-returns-clause-exact-goal, scale-returns-clause-bounds-goal
+pub ruleset default_tactic = (auto, with_elements, get_elem?-eq-get_or)
+pub scale-returns-clause-exact {𝓁} : scale-returns-clause-exact-goal {𝓁}
+scale-returns-clause-exact known =
+    grind (pow-le-pow_right {n = 2} (omega only) {i = known.args.n} {j = 32} known.requires)
+pub scale-returns-clause-bounds {𝓁} : scale-returns-clause-bounds-goal {𝓁}
+scale-returns-clause-bounds known =
+    grind (two-pow-pos known.args.n, pow-le-pow_right {n = 2} (omega only) {i = known.args.n} {j = 32} known.requires)

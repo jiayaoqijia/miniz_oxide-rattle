@@ -1,0 +1,7 @@
+{
+  "name": "miniz_oxide-rattle",
+  "version": "0.1.0",
+  "description": "Read and write raw DEFLATE and zlib streams in bounded caller buffers.",
+  "author": { "name": "jiayaoqijia" },
+  "license": "GPL-3.0-only"
+}

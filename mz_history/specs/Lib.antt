@@ -1,0 +1,24 @@
+-- Copyright 2026 The miniz_oxide-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+from native.List use get_or
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌||◌
+
+from native.List use set
+
+abbrev pub adler : ℕ → ℕ → ℕ → ℕ × ℕ
+adler a b c =
+    let lo = (a + c) % 65521 in
+    (lo, (b + lo) % 65521)
+
+abbrev pub back : List ℕ → ℕ → ℕ → ℕ → Option ℕ
+back history used limit d =
+    cond (eqb (length history) 32768 && ltb 0 d && leb d limit && leb d used && leb d 32768)
+        (Some (get_or history ((used - d) % 32768) 0)) None
+
+abbrev pub emit : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → List ℕ × List ℕ × Option ℕ
+emit history output i used limit c =
+    cond (eqb (length history) 32768 && ltb i (length output) && ltb used limit)
+        (set history (used % 32768) c, set output i c, Some (used + 1))
+        (history, output, None)

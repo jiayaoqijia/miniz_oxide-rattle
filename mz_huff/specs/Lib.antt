@@ -1,0 +1,36 @@
+-- Copyright 2026 The miniz_oxide-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+from native.List use get_or
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌||◌
+
+abbrev pub slots : ℕ → ℕ → Option ℕ
+slots free n = cond (leb free 16384 && leb n (2 * free)) (Some (2 * free - n)) None
+
+abbrev pub symbol : ℕ → ℕ → ℕ → Option (Bool × ℕ)
+symbol rem bit n =
+    let v = rem * 2 + bit in
+    cond (ltb rem 16384 && leb bit 1)
+      (Some (cond (ltb v n) (true, v) (false, v - n))) None
+
+abbrev pub expansion : List ℕ → ℕ → ℕ → Option (ℕ × ℕ)
+expansion lens k v =
+    cond (ltb k 16 && eqb v 0) (Some (k, 1))
+    (cond (eqb k 16 && ltb 0 (length lens) && ltb v 4)
+       (Some (get_or lens (length lens - 1) 0, 3 + v))
+    (cond (eqb k 17 && ltb v 8) (Some (0, 3 + v))
+    (cond (eqb k 18 && ltb v 128) (Some (0, 11 + v)) None)))
+
+abbrev pub repeat_code : List ℕ → ℕ → ℕ → ℕ → Option (ℕ × ℕ)
+repeat_code lens k v cap =
+    elim (expansion lens k v) [
+        | None ↦ None
+        | Some p ↦ cond (leb (length lens + p.1) cap && leb cap 318) (Some p) None
+    ]
+
+abbrev pub order : List ℕ
+order = [ 16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15 ]
+
+abbrev pub index : ℕ → Option ℕ
+index i = cond (ltb i 19) (Some (get_or order i 0)) None

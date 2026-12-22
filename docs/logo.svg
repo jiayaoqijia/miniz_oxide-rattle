@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-labelledby="title">
+  <title id="title">DEFLATE streams in two directions</title>
+  <rect x="2" y="2" width="116" height="116" rx="27" fill="#162c3a"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="7">
+    <path stroke="#62e3c5" d="M21 24h16l21 21h40m-9-9 9 9-9 9M21 45h37"/>
+    <path stroke="#ffc875" d="M99 96H83L62 75H22m9-9-9 9 9 9M99 75H62"/>
+  </g>
+</svg>

@@ -1,0 +1,38 @@
+// Copyright 2026 The miniz_oxide-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// One RFC 1950 Adler-32 update. Values need not be reduced on entry.
+pub fn adler(a: u16, b: u16, c: u8) -> (u16, u16)
+    ensures exact { result ≡ specs.adler a b c }
+    ensures residues { (result.0 < 65521) × (result.1 < 65521) }
+{
+    let lo = (a as u32 + c as u32) % 65521;
+    (lo as u16, ((b as u32 + lo) % 65521) as u16)
+}
+
+/// Read relative to the next write. Re-evaluate after every emission
+/// so an overlapping match can read bytes from the match itself.
+pub fn back(history: &[u8], used: u64, limit: u64, d: u16) -> Option<u8>
+    ensures exact { result ≡ specs.back history.now used limit d }
+    ensures range { result ≢ None → (0 < d) × (d ≤ used) × (d ≤ limit) × (d ≤ 32768) }
+{
+    if history.len() != 32768 || d == 0 || d as u64 > limit ||
+        d as u64 > used || d > 32768 { return None; }
+    Some(history[((used - d as u64) % 32768) as usize])
+}
+
+/// Commit to the caller's buffer and rolling history together.
+/// Return the new cumulative count, respecting both capacities.
+pub fn emit(history: &mut [u8], output: &mut [u8], i: usize, used: u64, limit: u64, c: u8)
+    -> Option<u64>
+    ensures exact { (history.new, output.new, result) ≡ specs.emit history.old output.old i used limit c }
+    ensures atomic { result ≡ None → (history.new ≡ history.old) × (output.new ≡ output.old) }
+    ensures progress { (n : _) → result ≡ Some n → (n ≡ used + 1) × (n ≤ limit) × (i < length output.old) }
+{
+    if history.len() != 32768 || i >= output.len() || used >= limit { return None; }
+    history[(used % 32768) as usize] = c;
+    output[i] = c;
+    Some(used + 1)
+}

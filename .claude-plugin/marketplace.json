@@ -1,0 +1,11 @@
+{
+  "name": "miniz_oxide-rattle",
+  "owner": { "name": "jiayaoqijia" },
+  "plugins": [
+    {
+      "name": "miniz_oxide-rattle",
+      "source": "./",
+      "description": "Stream DEFLATE with fixed-code compression and stored, fixed or dynamic decoding."
+    }
+  ]
+}

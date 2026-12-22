@@ -1,0 +1,25 @@
+-- Copyright 2026 The miniz_oxide-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+from native.List use get_or
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌||◌
+
+abbrev pub scale : ℕ → ℕ
+scale n = 2 ^ n
+
+abbrev pub push : ℕ → ℕ → ℕ → ℕ → Option ℕ
+push x n y w = cond (leb n 16 && leb w 16 && ltb x (scale n) && ltb y (scale w))
+    (Some (x + y * scale n)) None
+
+abbrev pub pop : ℕ → ℕ → ℕ → Option (ℕ × ℕ)
+pop x n w = cond (leb n 32 && leb w 16 && leb w n && ltb x (scale n))
+    (Some (x % scale w, x / scale w)) None
+
+-- CM=8, CINFO up to 7, no preset dictionary, valid FCHECK.
+abbrev pub window : ℕ → ℕ → Option ℕ
+window cmf flg = cond (eqb (cmf % 16) 8 && ltb cmf 128 && ltb (flg % 64) 32 &&
+              eqb ((cmf * 256 + flg) % 31) 0) (Some (scale (8 + cmf / 16))) None
+
+abbrev pub stored : ℕ → ℕ → Bool
+stored n inv = eqb (n + inv) 65535

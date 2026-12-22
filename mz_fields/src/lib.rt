@@ -1,0 +1,41 @@
+// Copyright 2026 The miniz_oxide-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+fn encode(codes: &[u16], dist: bool, n: u16) -> Option<(u16, u16, u8)>
+    ensures exact { result ≡ specs.encode codes.now dist n }
+{
+    for &s in codes {
+        let (base, width) = if dist { mz_codes::distance_code(s)? } else { mz_codes::length_code(s)? };
+        if base <= n { return Some((s, n - base, width)); }
+    }
+    None
+}
+
+/// Token encoding in decreasing base order. The dedicated 285 symbol
+/// takes precedence for length 258. Return symbol, extra value and width.
+pub fn field(dist: bool, n: u16) -> Option<(u16, u16, u8)>
+    ensures exact { result ≡ specs.field dist n }
+{
+    if dist {
+        if n < 1 || n > 32768 { return None; }
+        return encode(&[29, 28, 27, 26, 25, 24, 23, 22, 21, 20, 19, 18, 17, 16, 15,
+                        14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0], true, n);
+    }
+    if n < 3 || n > 258 { return None; }
+    encode(&[285, 284, 283, 282, 281, 280, 279, 278, 277, 276, 275, 274, 273, 272,
+             271, 270, 269, 268, 267, 266, 265, 264, 263, 262, 261, 260, 259, 258, 257], false, n)
+}
+
+/// Read all three fields following a dynamic block header.
+pub fn counts(x: u16) -> Option<(usize, usize, usize)>
+    ensures exact { result ≡ specs.counts x }
+    ensures bounds {
+        (p : _) → result ≡ Some p →
+        (257 ≤ p.0) × (p.0 ≤ 286) × (1 ≤ p.1) × (p.1 ≤ 32) × (4 ≤ p.2) × (p.2 ≤ 19)
+    }
+{
+    if x >= 16384 || x % 32 > 29 { return None; }
+    Some((257 + (x % 32) as usize, 1 + (x / 32 % 32) as usize, 4 + (x / 1024) as usize))
+}

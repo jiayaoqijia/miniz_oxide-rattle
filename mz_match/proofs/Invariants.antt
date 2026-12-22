@@ -1,0 +1,10 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use ThisTarget, length, ◌≡◌, ◌+◌, ◌≤◌
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.mz_match.crate.given {𝓁} as ask
+use Rattle.mz_match.specs as spec
+abbrev pub prefix : ask.prefix-given
+prefix = record {
+    loop-b = λ a. (a.n ≤ 258) × (a.n + length a.b-iterator ≡ length a.xs.now) ×
+      (spec.run a.b-iterator a.hist.now a.used a.d a.n ≡ spec.prefix a.xs.now a.hist.now a.used a.d);
+}

@@ -1,0 +1,9 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use ThisTarget, ◌≡◌
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.mz_fields.crate.given {𝓁} as ask
+use Rattle.mz_fields.specs as spec
+abbrev pub encode : ask.encode-given
+encode = record {
+    loop-s = λ a. spec.encode a.s-iterator a.dist a.n ≡ spec.encode a.codes.now a.dist a.n;
+}

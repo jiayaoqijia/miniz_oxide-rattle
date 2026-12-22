@@ -1,0 +1,17 @@
+load("@rattle//bazel:rules.bzl", "rattle_binary")
+
+rattle_binary(
+    name = "replay",
+    deps = [
+        "@rattle//library/std",
+        "//miniz_oxide",
+        "//mz_bits",
+        "//mz_codes",
+        "//mz_fields",
+        "//mz_history",
+        "//mz_huff",
+        "//mz_match",
+        "//mz_tree",
+    ],
+    o3 = True,
+)

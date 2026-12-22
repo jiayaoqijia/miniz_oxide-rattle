@@ -1,0 +1,21 @@
+// Copyright 2026 The miniz_oxide-rattle Authors
+// SPDX-License-Identifier: GPL-3.0-only
+#![targets("x86_64-linux")]
+#![total]
+
+/// Longest prefix at this candidate distance, capped at 258 bytes.
+/// Invalid candidates yield zero. The encoder emits literals below three.
+pub fn prefix(xs: &[u8], hist: &[u8], used: u64, d: u16) -> usize
+    ensures exact { result ≡ specs.prefix xs.now hist.now used d }
+    ensures bound { (result ≤ length xs.now) × (result ≤ 258) }
+{
+    if hist.len() != 32768 || d == 0 || d > 32768 || d as u64 > used { return 0; }
+    let mut n = 0usize;
+    for &b in xs {
+        if n == 258 { return n; }
+        let pos = used - d as u64 + (n % d as usize) as u64;
+        if b != hist[(pos % 32768) as usize] { return n; }
+        n += 1;
+    }
+    n
+}

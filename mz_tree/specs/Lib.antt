@@ -1,0 +1,50 @@
+-- Copyright 2026 The miniz_oxide-rattle Authors
+-- SPDX-License-Identifier: GPL-3.0-only
+from native.List use get_or
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, drop, eqb, false, leb, length, ltb, not, take, true, ℕ,
+    ◌%◌, ◌&&◌, ◌*◌, ◌++◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌^◌, ◌∷◌, ◌≡◌, ◌≤◌, ◌||◌
+
+use Rattle.mz_huff.specs as h
+
+abbrev pub V : Type 0
+V = List ℕ
+
+abbrev pub gather : V → ℕ → ℕ → V → ℕ → Option (V × ℕ)
+gather [] _ _ out n = Some (out, n)
+gather (w ∷ rest) width i out n =
+    cond (ltb 15 w) None
+      (cond (eqb w width) (gather rest width (i + 1) (out ++ [ i ]) (n + 1))
+        (gather rest width (i + 1) out n))
+
+abbrev pub band : V → ℕ → V → Option (V × ℕ)
+band widths width out =
+    cond (leb (length widths) 288) (gather widths width 0 out 0) None
+
+abbrev pub Tree : Type 0
+Tree = V × V × ℕ
+
+abbrev pub complete : ℕ → ℕ → ℕ → Bool
+complete alphabet depth free =
+    eqb free 0 || (eqb depth 1 && not (eqb alphabet 0)) || (eqb depth 0 && eqb alphabet 2)
+
+abbrev pub bands : V → V → ℕ → V → V → ℕ → ℕ → Option Tree
+bands [] _ alphabet counts symbols depth free =
+    cond (complete alphabet depth free) (Some (counts, symbols, depth)) None
+bands (width ∷ rest) widths alphabet counts symbols depth free =
+    elim (band widths width symbols) [
+      | None ↦ None
+      | Some row ↦ elim (h.slots free row.1) [
+          | None ↦ None
+          | Some next ↦ bands rest widths alphabet (counts ++ [ row.1 ])
+              row.0 (cond (eqb row.1 0) depth width) next
+        ]
+    ]
+
+abbrev pub sizes : V
+sizes = [ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15 ]
+
+abbrev pub build : V → ℕ → Option Tree
+build widths alphabet =
+    cond (ltb 2 alphabet || (eqb alphabet 1 && eqb (get_or widths 256 0) 0))
+      None (bands sizes widths alphabet [ 0 ] [] 0 1)

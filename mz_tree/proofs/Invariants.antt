@@ -1,0 +1,15 @@
+-- SPDX-License-Identifier: GPL-3.0-only
+from RattleGenerated.Prelude use ThisTarget, length, ◌≡◌, ◌+◌, ◌≤◌, [], ◌∷◌
+mod invariants {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.mz_tree.crate.given {𝓁} as ask
+use Rattle.mz_tree.specs as spec
+abbrev pub band : ask.band-given
+band = record {
+    loop-w = λ s. (s.n ≤ s.i) × (s.i + length s.w-iterator ≡ length s.widths.now) ×
+        (spec.gather s.w-iterator s.width s.i s.symbols s.n ≡ spec.band s.widths.now s.width s.args.init);
+}
+abbrev pub bands : ask.bands-given
+bands = record {
+    loop-width = λ s. spec.bands s.width-iterator s.widths.now s.alphabet s.counts s.symbols s.depth s.free ≡
+        spec.bands s.sizes.now s.widths.now s.alphabet [ 0 ] [] 0 1;
+}
